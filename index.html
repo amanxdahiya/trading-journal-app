@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FX/Metals Trading Journal</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+  :root{
+    --bg:#0B0E14;
+    --surface:#131826;
+    --surface-alt:#1B2333;
+    --border:#262F42;
+    --gold:#E8B649;
+    --gold-dim:#7A6532;
+    --green:#4ADE80;
+    --red:#F87171;
+    --grey:#7C8AA5;
+    --text:#ECEFF4;
+    --text-dim:#8A94AC;
+    --mono: 'JetBrains Mono', monospace;
+    --disp: 'Space Grotesk', sans-serif;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family: var(--disp);
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px 16px 60px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap{max-width:1080px; margin:0 auto;}
+
+  /* ---------- HEADER ---------- */
+  header{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    border-bottom:1px solid var(--border);
+    padding-bottom:18px; margin-bottom:24px;
+    flex-wrap:wrap; gap:12px;
+  }
+  .brand{display:flex; flex-direction:column; gap:4px;}
+  .brand .tag{
+    font-family:var(--mono); font-size:11px; letter-spacing:.25em;
+    color:var(--gold); text-transform:uppercase;
+  }
+  .brand h1{
+    font-size:28px; font-weight:700; letter-spacing:-0.01em;
+  }
+  .brand h1 span{color:var(--gold);}
+  .ticker{
+    font-family:var(--mono); font-size:12px; color:var(--text-dim);
+    text-align:right; line-height:1.6;
+  }
+  .ticker b{color:var(--text); font-weight:600;}
+
+  /* ---------- SYNC CARD ---------- */
+  .sync-card{
+    display:flex; justify-content:space-between; align-items:center;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:8px; padding:12px 18px; margin-bottom:16px;
+    flex-wrap:wrap; gap:12px;
+  }
+  .sync-status{
+    display:flex; align-items:center; gap:8px;
+    font-family:var(--mono); font-size:12px; color:var(--text-dim);
+  }
+  .sync-dot{
+    width:8px; height:8px; border-radius:50%; background:var(--text-dim); flex-shrink:0;
+    transition:background .2s;
+  }
+  .sync-dot.ok{background:var(--green);}
+  .sync-dot.err{background:var(--red);}
+  .sync-dot.busy{background:var(--gold); animation:pulse 1s infinite;}
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.3;} }
+  .sync-controls{display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
+  .sync-controls input{
+    background:var(--surface-alt); border:1px solid var(--border); border-radius:6px;
+    color:var(--text); padding:8px 10px; font-family:var(--mono); font-size:12px;
+    min-width:220px; outline:none;
+  }
+  .sync-controls input:focus{border-color:var(--gold);}
+  @media (max-width:600px){
+    .sync-controls input{min-width:0; flex:1;}
+  }
+
+  /* ---------- BALANCE CARD ---------- */
+  .balance-card{
+    display:flex; justify-content:space-between; align-items:center;
+    background:linear-gradient(135deg, var(--surface) 0%, var(--surface-alt) 100%);
+    border:1px solid var(--border); border-left:3px solid var(--gold);
+    border-radius:8px; padding:18px 20px; margin-bottom:16px;
+    flex-wrap:wrap; gap:14px;
+  }
+  .balance-card .bal-main{display:flex; flex-direction:column; gap:4px;}
+  .balance-card .label{
+    font-family:var(--mono); font-size:10px; letter-spacing:.18em;
+    text-transform:uppercase; color:var(--text-dim);
+  }
+  .balance-card .current{
+    font-family:var(--mono); font-size:32px; font-weight:700; color:var(--gold);
+    letter-spacing:-0.01em;
+  }
+  .balance-card .bal-side{
+    display:flex; align-items:center; gap:18px; flex-wrap:wrap;
+  }
+  .balance-card .change{
+    font-family:var(--mono); font-size:14px; font-weight:600;
+    display:flex; flex-direction:column; gap:2px; align-items:flex-end;
+  }
+  .balance-card .change .small{font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--text-dim); font-weight:400;}
+  .balance-edit{display:flex; flex-direction:column; gap:5px; align-items:flex-start;}
+  .balance-edit input{
+    width:130px; background:var(--surface-alt); border:1px solid var(--border);
+    border-radius:6px; color:var(--text); padding:7px 9px;
+    font-family:var(--mono); font-size:13px; outline:none;
+  }
+  .balance-edit input:focus{border-color:var(--gold);}
+
+  /* ---------- STATS GRID ---------- */
+  .stats{
+    display:grid; grid-template-columns:repeat(6,1fr); gap:1px;
+    background:var(--border); border:1px solid var(--border);
+    border-radius:8px; overflow:hidden; margin-bottom:24px;
+  }
+  .stat{
+    background:var(--surface); padding:14px 12px;
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .stat .label{
+    font-family:var(--mono); font-size:10px; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--text-dim);
+  }
+  .stat .value{
+    font-family:var(--mono); font-size:20px; font-weight:600;
+  }
+  .pos{color:var(--green);}
+  .neg{color:var(--red);}
+  .gold-txt{color:var(--gold);}
+
+  @media (max-width: 860px){
+    .stats{grid-template-columns:repeat(3,1fr);}
+  }
+  @media (max-width: 520px){
+    .stats{grid-template-columns:repeat(2,1fr);}
+  }
+
+  /* ---------- EQUITY CURVE ---------- */
+  .curve-card{
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:8px; padding:18px; margin-bottom:24px;
+  }
+  .curve-card .head{
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;
+  }
+  .curve-card h2{font-size:14px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--text-dim);}
+  .curve-card .pl-now{font-family:var(--mono); font-size:14px;}
+  #curveSvg{width:100%; height:160px; display:block;}
+
+  /* ---------- CALENDAR ---------- */
+  .cal-card{
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:8px; padding:18px; margin-bottom:24px;
+  }
+  .cal-card .head{
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;
+  }
+  .cal-card h2{font-size:14px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--text-dim);}
+  .cal-nav{display:flex; align-items:center; gap:10px;}
+  .cal-nav button{
+    background:var(--surface-alt); border:1px solid var(--border); color:var(--text);
+    border-radius:6px; width:30px; height:30px; cursor:pointer; font-family:var(--mono); font-size:14px;
+    transition:.15s;
+  }
+  .cal-nav button:hover{border-color:var(--gold); color:var(--gold);}
+  .cal-nav .cal-month{
+    font-family:var(--mono); font-size:13px; font-weight:600; letter-spacing:.08em;
+    min-width:130px; text-align:center;
+  }
+  .cal-month-total{
+    font-family:var(--mono); font-size:13px; font-weight:600;
+  }
+  .cal-grid{
+    display:grid; grid-template-columns:repeat(7,1fr); gap:5px;
+  }
+  .cal-weekday{
+    font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--text-dim); text-align:center; padding-bottom:4px;
+  }
+  .cal-cell{
+    aspect-ratio:1; border-radius:6px; border:1px solid var(--border);
+    background:var(--surface-alt); display:flex; flex-direction:column;
+    justify-content:space-between; padding:6px; min-height:48px;
+  }
+  .cal-cell.outside{opacity:.25;}
+  .cal-cell.win{background:rgba(74,222,128,.14); border-color:rgba(74,222,128,.35);}
+  .cal-cell.loss{background:rgba(248,113,113,.14); border-color:rgba(248,113,113,.35);}
+  .cal-cell.today{box-shadow:inset 0 0 0 1.5px var(--gold);}
+  .cal-day-num{font-family:var(--mono); font-size:11px; color:var(--text-dim);}
+  .cal-day-pnl{font-family:var(--mono); font-size:11px; font-weight:700; align-self:flex-end;}
+  .cal-day-pnl.pos{color:var(--green);}
+  .cal-day-pnl.neg{color:var(--red);}
+  .cal-day-count{font-family:var(--mono); font-size:9px; color:var(--text-dim); align-self:flex-end;}
+
+  @media (max-width:520px){
+    .cal-cell{min-height:38px; padding:4px;}
+    .cal-day-pnl{font-size:9.5px;}
+    .cal-weekday{font-size:9px;}
+  }
+
+  /* ---------- FORM ---------- */
+  .form-card{
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:8px; padding:18px; margin-bottom:24px;
+  }
+  .form-card h2{font-size:14px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--text-dim); margin-bottom:14px;}
+  .grid-form{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:12px;
+  }
+  @media (max-width:760px){ .grid-form{grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:480px){ .grid-form{grid-template-columns:1fr;} }
+
+  .field{display:flex; flex-direction:column; gap:5px;}
+  .field label{
+    font-family:var(--mono); font-size:10px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--text-dim);
+  }
+  .field input, .field select, .field textarea{
+    background:var(--surface-alt); border:1px solid var(--border);
+    border-radius:6px; color:var(--text); padding:9px 10px;
+    font-family:var(--disp); font-size:14px; outline:none;
+    transition:border-color .15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{
+    border-color:var(--gold);
+  }
+  .field.span2{grid-column:span 2;}
+  @media (max-width:480px){ .field.span2{grid-column:span 1;} }
+
+  .dir-toggle{display:flex; gap:8px;}
+  .dir-toggle button{
+    flex:1; padding:9px; border-radius:6px; border:1px solid var(--border);
+    background:var(--surface-alt); color:var(--text-dim); font-family:var(--mono);
+    font-size:12px; letter-spacing:.1em; cursor:pointer; transition:.15s;
+  }
+  .dir-toggle button.active.long{background:rgba(74,222,128,.12); border-color:var(--green); color:var(--green);}
+  .dir-toggle button.active.short{background:rgba(248,113,113,.12); border-color:var(--red); color:var(--red);}
+
+  .form-actions{
+    margin-top:16px; display:flex; justify-content:flex-end; gap:10px;
+  }
+  .btn{
+    font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase;
+    padding:10px 20px; border-radius:6px; cursor:pointer; border:1px solid var(--border);
+    background:var(--surface-alt); color:var(--text); transition:.15s;
+  }
+  .btn:hover{border-color:var(--gold); color:var(--gold);}
+  .btn.primary{
+    background:var(--gold); border-color:var(--gold); color:#1a1305; font-weight:700;
+  }
+  .btn.primary:hover{background:#f5c862; color:#1a1305;}
+
+  /* ---------- TABLE ---------- */
+  .log-card{
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:8px; padding:18px;
+  }
+  .log-card .head{
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:12px; flex-wrap:wrap;
+  }
+  .log-card h2{font-size:14px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--text-dim);}
+  .filter-row select{
+    background:var(--surface-alt); border:1px solid var(--border); border-radius:6px;
+    color:var(--text); padding:7px 10px; font-family:var(--mono); font-size:12px;
+  }
+  .table-scroll{overflow-x:auto;}
+  table{width:100%; border-collapse:collapse; font-size:13px; min-width:760px;}
+  th{
+    text-align:left; font-family:var(--mono); font-size:10px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--text-dim); padding:8px 10px;
+    border-bottom:1px solid var(--border);
+  }
+  td{padding:10px 10px; border-bottom:1px solid var(--border); font-family:var(--mono); font-size:12.5px; white-space:nowrap;}
+  td.notes{white-space:normal; max-width:220px; font-family:var(--disp); font-size:13px; color:var(--text-dim);}
+  tbody tr:hover{background:var(--surface-alt);}
+  .badge{
+    display:inline-block; padding:2px 8px; border-radius:4px; font-size:11px;
+    font-weight:600; letter-spacing:.05em;
+  }
+  .badge.long{background:rgba(74,222,128,.12); color:var(--green);}
+  .badge.short{background:rgba(248,113,113,.12); color:var(--red);}
+  .del-btn{
+    background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:14px;
+    transition:.15s;
+  }
+  .del-btn:hover{color:var(--red);}
+  .empty-row td{
+    text-align:center; padding:30px; color:var(--text-dim); font-family:var(--disp); white-space:normal;
+  }
+
+  ::-webkit-scrollbar{height:6px;}
+  ::-webkit-scrollbar-thumb{background:var(--border); border-radius:3px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="tag">// position ledger</div>
+      <h1>FX <span>&amp; Metals</span> Journal</h1>
+    </div>
+    <div class="ticker" id="tickerInfo">loading…</div>
+  </header>
+
+  <div class="sync-card">
+    <div class="sync-status">
+      <div class="sync-dot" id="syncDot"></div>
+      <span id="syncStatusText">Not connected — saving to this device only</span>
+    </div>
+    <div class="sync-controls">
+      <input type="text" id="ghRepoInput" placeholder="GitHub repo (e.g. yourname/trading-journal-data)">
+      <input type="password" id="ghTokenInput" placeholder="Personal access token">
+      <button class="btn" id="syncConnectBtn" type="button">Connect</button>
+      <button class="btn" id="syncNowBtn" type="button" style="display:none;">Sync Now</button>
+    </div>
+  </div>
+
+  <div class="balance-card">
+    <div class="bal-main">
+      <div class="label">Account Balance</div>
+      <div class="current" id="currentBalance">$0.00</div>
+    </div>
+    <div class="bal-side">
+      <div class="change">
+        <span class="small">Net Change</span>
+        <span id="balChange">$0.00</span>
+      </div>
+      <div class="balance-edit">
+        <span class="label">Starting Balance</span>
+        <input type="number" step="any" id="startingBalance" placeholder="0.00">
+      </div>
+    </div>
+  </div>
+
+  <div class="stats" id="statsGrid"></div>
+
+  <div class="curve-card">
+    <div class="head">
+      <h2>Equity Curve</h2>
+      <div class="pl-now" id="curvePL">$0.00</div>
+    </div>
+    <svg id="curveSvg" viewBox="0 0 1000 160" preserveAspectRatio="none"></svg>
+  </div>
+
+  <div class="cal-card">
+    <div class="head">
+      <h2>Daily P&amp;L Calendar</h2>
+      <div class="cal-nav">
+        <button id="calPrev" type="button">‹</button>
+        <div class="cal-month" id="calMonthLabel">—</div>
+        <button id="calNext" type="button">›</button>
+      </div>
+      <div class="cal-month-total" id="calMonthTotal">$0.00</div>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+  </div>
+
+  <div class="form-card">
+    <h2 id="formTitle">Log a Trade</h2>
+    <div class="grid-form">
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="f-date">
+      </div>
+      <div class="field">
+        <label>Instrument</label>
+        <select id="f-instrument">
+          <option value="EUR/USD">EUR/USD</option>
+          <option value="GBP/USD">GBP/USD</option>
+          <option value="USD/JPY">USD/JPY</option>
+          <option value="USD/CHF">USD/CHF</option>
+          <option value="AUD/USD">AUD/USD</option>
+          <option value="USD/CAD">USD/CAD</option>
+          <option value="NZD/USD">NZD/USD</option>
+          <option value="EUR/JPY">EUR/JPY</option>
+          <option value="GBP/JPY">GBP/JPY</option>
+          <option value="XAU/USD">XAU/USD (Gold)</option>
+          <option value="XAG/USD">XAG/USD (Silver)</option>
+          <option value="OTHER">Other / Custom…</option>
+        </select>
+      </div>
+      <div class="field" id="customInstrumentField" style="display:none;">
+        <label>Custom Symbol</label>
+        <input type="text" id="f-instrument-custom" placeholder="e.g. XPT/USD">
+      </div>
+      <div class="field">
+        <label>Direction</label>
+        <div class="dir-toggle">
+          <button type="button" class="long active" data-dir="Long">LONG</button>
+          <button type="button" class="short" data-dir="Short">SHORT</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Lot Size</label>
+        <input type="number" step="any" id="f-lots" placeholder="1.00">
+      </div>
+      <div class="field">
+        <label>Entry Price</label>
+        <input type="number" step="any" id="f-entry" placeholder="0.0000">
+      </div>
+      <div class="field">
+        <label>Exit Price</label>
+        <input type="number" step="any" id="f-exit" placeholder="0.0000">
+      </div>
+      <div class="field">
+        <label>Pips / Points</label>
+        <input type="number" step="any" id="f-pips" placeholder="optional">
+      </div>
+      <div class="field">
+        <label>P&amp;L ($)</label>
+        <input type="number" step="any" id="f-pnl" placeholder="e.g. 125 or -80">
+      </div>
+      <div class="field span2">
+        <label>Notes / Setup</label>
+        <input type="text" id="f-notes" placeholder="strategy, reason, lessons…">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn" id="cancelEdit" style="display:none;">Cancel</button>
+      <button class="btn primary" id="saveTrade">Add Trade</button>
+    </div>
+  </div>
+
+  <div class="log-card">
+    <div class="head">
+      <h2>Trade Log</h2>
+      <div class="filter-row">
+        <select id="filterInstrument">
+          <option value="ALL">All Instruments</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Symbol</th>
+            <th>Dir</th>
+            <th>Lots</th>
+            <th>Entry</th>
+            <th>Exit</th>
+            <th>Pips</th>
+            <th>P&amp;L</th>
+            <th>Notes</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let trades = [];
+let editingId = null;
+let startingBalance = 0;
+let calDate = new Date();
+
+const $ = id => document.getElementById(id);
+
+// ---------- CLOUD SYNC (GitHub repo as a JSON data file) ----------
+const GH_PATH = 'trading-journal-data.json';
+let ghRepo = '';
+let ghToken = '';
+let ghSha = null;
+
+function setSyncStatus(state, text){
+  const dot = $('syncDot');
+  dot.className = 'sync-dot' + (state ? ' ' + state : '');
+  $('syncStatusText').textContent = text;
+}
+
+function ghHeaders(extra){
+  return Object.assign({
+    'Authorization': 'Bearer ' + ghToken,
+    'Accept': 'application/vnd.github+json'
+  }, extra || {});
+}
+
+function b64EncodeUnicode(str){
+  return btoa(unescape(encodeURIComponent(str)));
+}
+function b64DecodeUnicode(str){
+  return decodeURIComponent(escape(atob(str)));
+}
+
+// Returns parsed JSON content of the data file, or null if it doesn't exist yet.
+async function githubLoad(){
+  const res = await fetch(`https://api.github.com/repos/${ghRepo}/contents/${GH_PATH}`, {headers: ghHeaders()});
+  if(res.status === 404){
+    ghSha = null;
+    return null;
+  }
+  if(!res.ok) throw new Error('GitHub error ' + res.status);
+  const json = await res.json();
+  ghSha = json.sha;
+  return JSON.parse(b64DecodeUnicode(json.content.replace(/\n/g,'')));
+}
+
+// Writes the given object to the data file, creating it if needed.
+async function githubSave(payload){
+  const body = {
+    message: 'Update trading journal data',
+    content: b64EncodeUnicode(JSON.stringify(payload, null, 2))
+  };
+  if(ghSha) body.sha = ghSha;
+
+  let res = await fetch(`https://api.github.com/repos/${ghRepo}/contents/${GH_PATH}`, {
+    method: 'PUT',
+    headers: ghHeaders({'Content-Type':'application/json'}),
+    body: JSON.stringify(body)
+  });
+
+  if(res.status === 409){
+    // Someone else updated the file in between — refetch sha and retry once.
+    await githubLoad();
+    body.sha = ghSha;
+    res = await fetch(`https://api.github.com/repos/${ghRepo}/contents/${GH_PATH}`, {
+      method: 'PUT',
+      headers: ghHeaders({'Content-Type':'application/json'}),
+      body: JSON.stringify(body)
+    });
+  }
+
+  if(!res.ok) throw new Error('GitHub save failed: ' + res.status);
+  const json = await res.json();
+  ghSha = json.content.sha;
+}
+
+async function pullFromCloud(){
+  if(!ghRepo || !ghToken) return false;
+  setSyncStatus('busy', 'Syncing…');
+  try{
+    const data = await githubLoad();
+    if(data && Array.isArray(data.trades)){
+      trades = data.trades;
+      startingBalance = parseFloat(data.startingBalance) || 0;
+      $('startingBalance').value = startingBalance;
+      await storeSet('trades', JSON.stringify(trades));
+      await storeSet('settings', JSON.stringify({startingBalance}));
+      render();
+    }
+    setSyncStatus('ok', 'Synced with GitHub');
+    return true;
+  }catch(e){
+    console.error('cloud pull error', e);
+    setSyncStatus('err', 'Sync failed — using saved local data');
+    return false;
+  }
+}
+
+async function pushToCloud(){
+  if(!ghRepo || !ghToken) return;
+  setSyncStatus('busy', 'Saving…');
+  try{
+    await githubSave({trades, startingBalance});
+    setSyncStatus('ok', 'Synced with GitHub');
+  }catch(e){
+    console.error('cloud push error', e);
+    setSyncStatus('err', 'Sync failed — saved on this device only');
+  }
+}
+
+$('syncConnectBtn').addEventListener('click', async ()=>{
+  const repoVal = $('ghRepoInput').value.trim()
+    .replace(/^https?:\/\/github\.com\//,'')
+    .replace(/\.git$/,'')
+    .replace(/\/$/,'');
+  const tokenVal = $('ghTokenInput').value.trim();
+  if(!repoVal || !tokenVal){
+    setSyncStatus('', 'Not connected — saving to this device only');
+    return;
+  }
+  ghRepo = repoVal;
+  ghToken = tokenVal;
+  localStorage.setItem('gh_repo', ghRepo);
+  localStorage.setItem('gh_token', ghToken);
+  setSyncStatus('busy', 'Connecting…');
+  try{
+    const data = await githubLoad();
+    const remoteHasTrades = data && Array.isArray(data.trades) && data.trades.length > 0;
+    if(remoteHasTrades || trades.length === 0){
+      if(data){
+        trades = Array.isArray(data.trades) ? data.trades : trades;
+        startingBalance = data.startingBalance != null ? (parseFloat(data.startingBalance) || 0) : startingBalance;
+        $('startingBalance').value = startingBalance;
+        await storeSet('trades', JSON.stringify(trades));
+        await storeSet('settings', JSON.stringify({startingBalance}));
+        render();
+      }
+    }else{
+      // File doesn't exist yet but this device already has trades — seed it.
+      await githubSave({trades, startingBalance});
+    }
+    $('syncNowBtn').style.display = 'inline-block';
+    setSyncStatus('ok', 'Connected — synced with GitHub');
+  }catch(e){
+    console.error('connect error', e);
+    setSyncStatus('err', 'Could not connect — check repo name and token');
+  }
+});
+
+$('syncNowBtn').addEventListener('click', ()=> pullFromCloud());
+
+// ---------- STORAGE LAYER ----------
+// Uses Claude's persistent window.storage when available (in claude.ai).
+// Falls back to the browser's localStorage when this file is opened
+// directly (double-clicked / file:// or hosted elsewhere), so data
+// still survives closing and reopening the browser.
+const hasClaudeStorage = (typeof window !== 'undefined') && !!window.storage;
+
+async function storeGet(key){
+  if(hasClaudeStorage){
+    try{
+      const result = await window.storage.get(key, false);
+      return result ? result.value : null;
+    }catch(e){
+      return null;
+    }
+  }
+  try{
+    return localStorage.getItem(key);
+  }catch(e){
+    return null;
+  }
+}
+
+async function storeSet(key, value){
+  if(hasClaudeStorage){
+    try{
+      await window.storage.set(key, value, false);
+      return;
+    }catch(e){
+      console.error('storage error', e);
+      return;
+    }
+  }
+  try{
+    localStorage.setItem(key, value);
+  }catch(e){
+    console.error('storage error', e);
+  }
+}
+
+// ---------- INIT ----------
+async function init(){
+  try{
+    const raw = await storeGet('trades');
+    trades = raw ? JSON.parse(raw) : [];
+  }catch(e){
+    trades = [];
+  }
+  try{
+    const raw = await storeGet('settings');
+    const parsed = raw ? JSON.parse(raw) : {};
+    startingBalance = parseFloat(parsed.startingBalance) || 0;
+  }catch(e){
+    startingBalance = 0;
+  }
+  $('startingBalance').value = startingBalance;
+  $('f-date').valueAsDate = new Date();
+  render();
+
+  try{
+    ghRepo = localStorage.getItem('gh_repo') || '';
+    ghToken = localStorage.getItem('gh_token') || '';
+  }catch(e){
+    ghRepo = '';
+    ghToken = '';
+  }
+  if(ghRepo && ghToken){
+    $('ghRepoInput').value = ghRepo;
+    $('ghTokenInput').value = ghToken;
+    $('syncNowBtn').style.display = 'inline-block';
+    await pullFromCloud();
+  }
+}
+
+async function persist(){
+  await storeSet('trades', JSON.stringify(trades));
+  pushToCloud();
+}
+
+async function persistSettings(){
+  await storeSet('settings', JSON.stringify({startingBalance}));
+  pushToCloud();
+}
+
+// ---------- STARTING BALANCE ----------
+$('startingBalance').addEventListener('change', e=>{
+  startingBalance = parseFloat(e.target.value) || 0;
+  persistSettings();
+  render();
+});
+
+// ---------- DIRECTION TOGGLE ----------
+document.querySelectorAll('.dir-toggle button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.dir-toggle button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+// ---------- INSTRUMENT CUSTOM ----------
+$('f-instrument').addEventListener('change', e=>{
+  $('customInstrumentField').style.display = e.target.value === 'OTHER' ? 'flex' : 'none';
+});
+
+// ---------- SAVE / ADD ----------
+$('saveTrade').addEventListener('click', ()=>{
+  const date = $('f-date').value;
+  let instrument = $('f-instrument').value;
+  if(instrument === 'OTHER'){
+    instrument = $('f-instrument-custom').value.trim().toUpperCase() || 'CUSTOM';
+  }
+  const dir = document.querySelector('.dir-toggle button.active').dataset.dir;
+  const lots = parseFloat($('f-lots').value) || 0;
+  const entry = parseFloat($('f-entry').value) || 0;
+  const exit = parseFloat($('f-exit').value) || 0;
+  const pips = $('f-pips').value === '' ? null : parseFloat($('f-pips').value);
+  const pnl = parseFloat($('f-pnl').value);
+  const notes = $('f-notes').value.trim();
+
+  if(!date || isNaN(pnl)){
+    alert('Please enter at least a date and P&L value.');
+    return;
+  }
+
+  if(editingId){
+    const t = trades.find(t=>t.id === editingId);
+    Object.assign(t, {date, instrument, dir, lots, entry, exit, pips, pnl, notes});
+    editingId = null;
+    $('cancelEdit').style.display = 'none';
+    $('saveTrade').textContent = 'Add Trade';
+    $('formTitle').textContent = 'Log a Trade';
+  }else{
+    trades.push({id: Date.now()+Math.random(), date, instrument, dir, lots, entry, exit, pips, pnl, notes});
+  }
+
+  persist();
+  resetForm();
+  render();
+});
+
+$('cancelEdit').addEventListener('click', ()=>{
+  editingId = null;
+  $('cancelEdit').style.display = 'none';
+  $('saveTrade').textContent = 'Add Trade';
+  $('formTitle').textContent = 'Log a Trade';
+  resetForm();
+});
+
+function resetForm(){
+  $('f-date').valueAsDate = new Date();
+  $('f-instrument').value = 'EUR/USD';
+  $('customInstrumentField').style.display = 'none';
+  $('f-instrument-custom').value = '';
+  document.querySelectorAll('.dir-toggle button').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.dir-toggle button.long').classList.add('active');
+  $('f-lots').value = '';
+  $('f-entry').value = '';
+  $('f-exit').value = '';
+  $('f-pips').value = '';
+  $('f-pnl').value = '';
+  $('f-notes').value = '';
+}
+
+// ---------- EDIT / DELETE ----------
+function editTrade(id){
+  const t = trades.find(t=>t.id === id);
+  if(!t) return;
+  editingId = id;
+  $('f-date').value = t.date;
+  const known = Array.from($('f-instrument').options).map(o=>o.value);
+  if(known.includes(t.instrument)){
+    $('f-instrument').value = t.instrument;
+    $('customInstrumentField').style.display = 'none';
+  }else{
+    $('f-instrument').value = 'OTHER';
+    $('customInstrumentField').style.display = 'flex';
+    $('f-instrument-custom').value = t.instrument;
+  }
+  document.querySelectorAll('.dir-toggle button').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`.dir-toggle button[data-dir="${t.dir}"]`).classList.add('active');
+  $('f-lots').value = t.lots || '';
+  $('f-entry').value = t.entry || '';
+  $('f-exit').value = t.exit || '';
+  $('f-pips').value = t.pips ?? '';
+  $('f-pnl').value = t.pnl;
+  $('f-notes').value = t.notes || '';
+  $('cancelEdit').style.display = 'inline-block';
+  $('saveTrade').textContent = 'Save Changes';
+  $('formTitle').textContent = 'Edit Trade';
+  window.scrollTo({top: $('.form-card') ? document.querySelector('.form-card').offsetTop - 20 : 0, behavior:'smooth'});
+}
+
+async function deleteTrade(id){
+  trades = trades.filter(t=>t.id !== id);
+  await persist();
+  if(editingId === id){
+    editingId = null;
+    $('cancelEdit').style.display = 'none';
+    $('saveTrade').textContent = 'Add Trade';
+    $('formTitle').textContent = 'Log a Trade';
+    resetForm();
+  }
+  render();
+}
+
+// ---------- RENDER ----------
+function fmt(n){
+  const sign = n < 0 ? '-' : '';
+  return sign + '$' + Math.abs(n).toFixed(2);
+}
+
+function render(){
+  renderFilterOptions();
+  const filter = $('filterInstrument').value || 'ALL';
+  const filtered = filter === 'ALL' ? trades : trades.filter(t=>t.instrument === filter);
+  const sorted = [...filtered].sort((a,b)=> new Date(b.date) - new Date(a.date) || b.id - a.id);
+
+  renderStats(filtered);
+  renderBalance();
+  renderCurve(filtered);
+  renderCalendar();
+  renderTable(sorted);
+  renderTicker();
+}
+
+function renderFilterOptions(){
+  const sel = $('filterInstrument');
+  const current = sel.value || 'ALL';
+  const symbols = [...new Set(trades.map(t=>t.instrument))].sort();
+  sel.innerHTML = '<option value="ALL">All Instruments</option>' +
+    symbols.map(s=>`<option value="${s}">${s}</option>`).join('');
+  if(symbols.includes(current) || current === 'ALL') sel.value = current;
+}
+$('filterInstrument').addEventListener('change', render);
+
+function renderStats(list){
+  const total = list.length;
+  const wins = list.filter(t=>t.pnl > 0);
+  const losses = list.filter(t=>t.pnl < 0);
+  const breakeven = list.filter(t=>t.pnl === 0);
+  const winRate = total ? (wins.length / total * 100) : 0;
+  const totalPL = list.reduce((s,t)=>s+t.pnl, 0);
+  const grossWin = wins.reduce((s,t)=>s+t.pnl, 0);
+  const grossLoss = Math.abs(losses.reduce((s,t)=>s+t.pnl, 0));
+  const profitFactor = grossLoss > 0 ? (grossWin/grossLoss) : (grossWin > 0 ? Infinity : 0);
+  const avgWin = wins.length ? grossWin/wins.length : 0;
+  const avgLoss = losses.length ? grossLoss/losses.length : 0;
+  const best = list.reduce((m,t)=>Math.max(m,t.pnl), 0);
+  const worst = list.reduce((m,t)=>Math.min(m,t.pnl), 0);
+
+  const stats = [
+    {label:'Total Trades', value: total, cls:''},
+    {label:'Win Rate', value: total ? winRate.toFixed(1)+'%' : '—', cls: winRate>=50 ? 'pos':'neg'},
+    {label:'Net P&L', value: fmt(totalPL), cls: totalPL>0?'pos':(totalPL<0?'neg':'')},
+    {label:'Profit Factor', value: profitFactor===Infinity ? '∞' : profitFactor.toFixed(2), cls: profitFactor>=1.5?'pos':(profitFactor<1?'neg':'gold-txt')},
+    {label:'Avg Win / Loss', value: fmt(avgWin)+' / -'+fmt(avgLoss).replace('$','$').replace('-',''), cls:''},
+    {label:'Best / Worst', value: fmt(best)+' / '+fmt(worst), cls:''},
+  ];
+
+  $('statsGrid').innerHTML = stats.map(s=>`
+    <div class="stat">
+      <div class="label">${s.label}</div>
+      <div class="value ${s.cls}">${s.value}</div>
+    </div>
+  `).join('');
+}
+
+function renderCurve(list){
+  const sorted = [...list].sort((a,b)=> new Date(a.date) - new Date(b.date) || a.id - b.id);
+  let cum = 0;
+  const points = [0];
+  sorted.forEach(t=>{ cum += t.pnl; points.push(cum); });
+
+  const pl = points[points.length-1] || 0;
+  $('curvePL').textContent = fmt(pl);
+  $('curvePL').className = 'pl-now ' + (pl>0?'pos':(pl<0?'neg':''));
+
+  const svg = $('curveSvg');
+  if(points.length < 2){
+    svg.innerHTML = `<text x="500" y="80" fill="#8A94AC" font-family="JetBrains Mono" font-size="13" text-anchor="middle">No trades yet — log one to see your equity curve</text>`;
+    return;
+  }
+
+  const w = 1000, h = 160, pad = 10;
+  const min = Math.min(...points, 0);
+  const max = Math.max(...points, 0);
+  const range = (max - min) || 1;
+  const xStep = (w - pad*2) / (points.length - 1);
+
+  const coords = points.map((v,i)=>{
+    const x = pad + i*xStep;
+    const y = h - pad - ((v - min)/range)*(h - pad*2);
+    return [x,y];
+  });
+
+  const zeroY = h - pad - ((0 - min)/range)*(h - pad*2);
+  const linePath = coords.map((c,i)=> (i===0?'M':'L')+c[0].toFixed(2)+','+c[1].toFixed(2)).join(' ');
+  const areaPath = linePath + ` L${coords[coords.length-1][0].toFixed(2)},${zeroY} L${coords[0][0].toFixed(2)},${zeroY} Z`;
+
+  svg.innerHTML = `
+    <line x1="0" y1="${zeroY}" x2="${w}" y2="${zeroY}" stroke="#262F42" stroke-width="1" stroke-dasharray="4 4"/>
+    <path d="${areaPath}" fill="${pl>=0?'rgba(74,222,128,.10)':'rgba(248,113,113,.10)'}"/>
+    <path d="${linePath}" fill="none" stroke="${pl>=0?'#4ADE80':'#F87171'}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  `;
+}
+
+// ---------- BALANCE ----------
+function renderBalance(){
+  const totalPL = trades.reduce((s,t)=>s+t.pnl, 0);
+  const current = startingBalance + totalPL;
+  $('currentBalance').textContent = fmt(current);
+  const changeEl = $('balChange');
+  changeEl.textContent = (totalPL >= 0 ? '+' : '') + fmt(totalPL);
+  changeEl.className = totalPL > 0 ? 'pos' : (totalPL < 0 ? 'neg' : '');
+}
+
+// ---------- CALENDAR ----------
+$('calPrev').addEventListener('click', ()=>{
+  calDate.setMonth(calDate.getMonth() - 1);
+  renderCalendar();
+});
+$('calNext').addEventListener('click', ()=>{
+  calDate.setMonth(calDate.getMonth() + 1);
+  renderCalendar();
+});
+
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const WEEKDAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+function renderCalendar(){
+  const year = calDate.getFullYear();
+  const month = calDate.getMonth();
+  $('calMonthLabel').textContent = `${MONTH_NAMES[month]} ${year}`;
+
+  // build daily P&L map for this month from ALL trades
+  const dayData = {}; // 'YYYY-MM-DD' -> {pnl, count}
+  trades.forEach(t=>{
+    if(!dayData[t.date]) dayData[t.date] = {pnl:0, count:0};
+    dayData[t.date].pnl += t.pnl;
+    dayData[t.date].count += 1;
+  });
+
+  const firstOfMonth = new Date(year, month, 1);
+  const startOffset = firstOfMonth.getDay(); // 0=Sun
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const daysInPrevMonth = new Date(year, month, 0).getDate();
+
+  const todayStr = new Date().toISOString().slice(0,10);
+  let monthTotal = 0;
+
+  let cells = '';
+
+  // weekday headers
+  let header = WEEKDAYS.map(d=>`<div class="cal-weekday">${d}</div>`).join('');
+
+  // leading days from previous month
+  for(let i = startOffset - 1; i >= 0; i--){
+    const dayNum = daysInPrevMonth - i;
+    cells += `<div class="cal-cell outside"><div class="cal-day-num">${dayNum}</div></div>`;
+  }
+
+  // days of current month
+  for(let d = 1; d <= daysInMonth; d++){
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const data = dayData[dateStr];
+    let cls = 'cal-cell';
+    if(dateStr === todayStr) cls += ' today';
+    let pnlHtml = '';
+    let countHtml = '';
+    if(data){
+      monthTotal += data.pnl;
+      if(data.pnl > 0) cls += ' win';
+      else if(data.pnl < 0) cls += ' loss';
+      pnlHtml = `<div class="cal-day-pnl ${data.pnl>0?'pos':(data.pnl<0?'neg':'')}">${fmt(data.pnl)}</div>`;
+      countHtml = `<div class="cal-day-count">${data.count} trade${data.count===1?'':'s'}</div>`;
+    }
+    cells += `<div class="${cls}"><div class="cal-day-num">${d}</div>${countHtml}${pnlHtml}</div>`;
+  }
+
+  // trailing days from next month to fill grid to multiple of 7
+  const totalCells = startOffset + daysInMonth;
+  const trailing = (7 - (totalCells % 7)) % 7;
+  for(let d = 1; d <= trailing; d++){
+    cells += `<div class="cal-cell outside"><div class="cal-day-num">${d}</div></div>`;
+  }
+
+  $('calGrid').innerHTML = header + cells;
+  const totalEl = $('calMonthTotal');
+  totalEl.textContent = fmt(monthTotal);
+  totalEl.className = 'cal-month-total ' + (monthTotal>0?'pos':(monthTotal<0?'neg':''));
+}
+
+function renderTable(list){
+  const tbody = $('logBody');
+  if(!list.length){
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="10">No trades logged yet. Add your first trade above to start tracking your edge.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(t=>`
+    <tr>
+      <td>${t.date}</td>
+      <td>${t.instrument}</td>
+      <td><span class="badge ${t.dir.toLowerCase()}">${t.dir}</span></td>
+      <td>${t.lots || '—'}</td>
+      <td>${t.entry || '—'}</td>
+      <td>${t.exit || '—'}</td>
+      <td>${t.pips ?? '—'}</td>
+      <td class="${t.pnl>0?'pos':(t.pnl<0?'neg':'')}">${fmt(t.pnl)}</td>
+      <td class="notes">${t.notes ? escapeHtml(t.notes) : ''}</td>
+      <td>
+        <button class="del-btn" title="Edit" onclick="editTrade(${t.id})">✎</button>
+        <button class="del-btn" title="Delete" onclick="deleteTrade(${t.id})">✕</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderTicker(){
+  const total = trades.length;
+  const wins = trades.filter(t=>t.pnl>0).length;
+  const wr = total ? (wins/total*100).toFixed(0) : '—';
+  $('tickerInfo').innerHTML = `<b>${total}</b> trades logged &nbsp;·&nbsp; <b>${wr}${total?'%':''}</b> win rate`;
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+init();
+</script>
+</body>
+</html>
